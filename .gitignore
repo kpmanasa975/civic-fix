@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+venv/
+*.py[cod]
+
+# Local database contains account and complaint data.
+janaseva.db
+janaseva.db-*
+
+# Uploaded complaint photos may contain personal information.
+static/uploads/
+
+.env
+.env.*
+!.env.example
