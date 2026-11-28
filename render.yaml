@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: janaseva-demo
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JANASEVA_DB_PATH
+        value: /tmp/janaseva.db
+      - key: JANASEVA_UPLOAD_DIR
+        value: /tmp/janaseva-uploads
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

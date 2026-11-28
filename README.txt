@@ -13,6 +13,7 @@ RUN
 6. Visit: http://127.0.0.1:5000
 
 DEMO ACCOUNTS
+These accounts are created only when running locally, not in production.
 Admin: admin@janaseva.demo / admin123
 Sewage worker: sewage@janaseva.demo / worker123
 Street Light worker: light@janaseva.demo / worker123
@@ -40,6 +41,14 @@ District/Taluk choices are a starter demo list embedded in app.py. Verify offici
 DEMO / SECURITY
 - SQLite database is created automatically on first launch.
 - Uploaded photos are saved under static/uploads.
-- Change demo passwords and SECRET_KEY before any real deployment.
+- Local demo accounts are not created in production. Production requires SECRET_KEY, ADMIN_EMAIL, and ADMIN_PASSWORD.
 - This is a local demonstration prototype. In-app notifications are stored in the database; SMS/WhatsApp push is not configured.
 - AI photo matching is an assistive check, not proof of repair. Citizen verification remains the final closure step.
+
+RENDER FREE DEMO DEPLOYMENT
+1. Push this project to a GitHub repository. The public source repository contains the app code only; .gitignore excludes the local database, uploads, and .env files.
+2. In Render, choose New > Blueprint and connect the repository. Render reads render.yaml and creates a free web service.
+3. Enter ADMIN_EMAIL and a strong ADMIN_PASSWORD when prompted. SECRET_KEY is generated automatically.
+4. After the service deploys, open its Render URL to use the public app. Create citizen accounts through the app; sign in as the configured admin to add workers.
+
+This Blueprint intentionally stores the SQLite database and uploaded photos under /tmp. Render's free service has ephemeral storage and may restart or spin down, so accounts, complaints, and photos can be lost. This is only for a demo: do not enter real personal information or rely on it for records. Durable use requires persistent database and photo storage, plus a security review.

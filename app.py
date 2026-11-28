@@ -5,11 +5,20 @@ import sqlite3, os, json, uuid, base64, urllib.request, urllib.error, re
 from datetime import datetime, timedelta
 
 BASE=os.path.dirname(os.path.abspath(__file__))
-DB=os.path.join(BASE,'janaseva.db')
-UPLOAD=os.path.join(BASE,'static','uploads')
+DB=os.environ.get('JANASEVA_DB_PATH',os.path.join(BASE,'janaseva.db'))
+UPLOAD=os.environ.get('JANASEVA_UPLOAD_DIR',os.path.join(BASE,'static','uploads'))
 os.makedirs(UPLOAD,exist_ok=True)
-app=Flask(__name__); app.secret_key=os.environ.get('SECRET_KEY','janaseva-demo-change-this-key')
+APP_ENV=os.environ.get('APP_ENV','development').lower()
+SECRET_KEY=os.environ.get('SECRET_KEY')
+if APP_ENV=='production' and not SECRET_KEY:
+ raise RuntimeError('SECRET_KEY must be configured in production.')
+app=Flask(__name__); app.secret_key=SECRET_KEY or 'janaseva-demo-change-this-key'
 app.config['MAX_CONTENT_LENGTH']=8*1024*1024
+app.config.update(
+ SESSION_COOKIE_HTTPONLY=True,
+ SESSION_COOKIE_SAMESITE='Lax',
+ SESSION_COOKIE_SECURE=APP_ENV=='production'
+)
 
 # Seed directory is a starter directory for the demo. Admins can extend it in Location Management.
 LOCATION_DATA={
@@ -48,6 +57,7 @@ LOCATION_DATA={
 CATEGORIES=['Sewage','Street Light','Water Leakage','Road','Garbage','Other']
 
 def db():
+ os.makedirs(os.path.dirname(DB) or '.',exist_ok=True)
  c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
 
 def init():
@@ -57,9 +67,24 @@ def init():
  CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY, user_id INTEGER, complaint_id INTEGER, message TEXT, created TEXT, seen INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS locations(id INTEGER PRIMARY KEY, district TEXT, taluk TEXT, panchayat TEXT, village TEXT);
  ''')
- if not q.execute('SELECT id FROM users LIMIT 1').fetchone():
+ if APP_ENV!='production' and not q.execute('SELECT id FROM users LIMIT 1').fetchone():
   demos=[('Admin','admin@janaseva.demo','admin123','admin','','','','',''),('Sewage Worker','sewage@janaseva.demo','worker123','worker','','','','','Sewage'),('Street Light Worker','light@janaseva.demo','worker123','worker','','','','','Street Light'),('Water Worker','water@janaseva.demo','worker123','worker','','','','','Water Leakage'),('Road Worker','road@janaseva.demo','worker123','worker','','','','','Road'),('Garbage Worker','garbage@janaseva.demo','worker123','worker','','','','','Garbage')]
   for n,e,p,r,d,t,g,v,cat in demos:q.execute('INSERT INTO users(name,email,password,role,district,taluk,panchayat,village,category) VALUES(?,?,?,?,?,?,?,?,?)',(n,e,generate_password_hash(p),r,d,t,g,v,cat))
+ admin_email=os.environ.get('ADMIN_EMAIL','').strip().lower()
+ admin_password=os.environ.get('ADMIN_PASSWORD','')
+ if APP_ENV=='production' and (not admin_email or not admin_password):
+  c.close()
+  raise RuntimeError('ADMIN_EMAIL and ADMIN_PASSWORD must be configured in production.')
+ if admin_email or admin_password:
+  if not admin_email or not admin_password:
+   c.close()
+   raise RuntimeError('Set both ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap the admin account.')
+  if not q.execute("SELECT id FROM users WHERE role='admin' LIMIT 1").fetchone():
+   existing=q.execute('SELECT role FROM users WHERE email=?',(admin_email,)).fetchone()
+   if existing:
+    c.close()
+    raise RuntimeError('ADMIN_EMAIL is already registered to a non-admin account.')
+   q.execute('INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)',('Admin',admin_email,generate_password_hash(admin_password),'admin'))
  # Create selectable GP/village entries as editable starter data; admin can add official local records.
  if not q.execute('SELECT id FROM locations LIMIT 1').fetchone():
   for d,tals in LOCATION_DATA.items():
