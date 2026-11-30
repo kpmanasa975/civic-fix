@@ -1,1 +1,76 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JANASEVA</title><link rel="stylesheet" href="{{url_for('static',filename='style.css')}}"></head><body><header><a class="brand" href="/">🌱 JANASEVA</a><nav>{% if session.uid %}<a href="/">Dashboard</a>{% if session.uid %}<a href="/logout">Logout</a>{% endif %}{% else %}<a href="/login">Login</a><a href="/register">Create account</a>{% endif %}</nav></header><main>{% with msgs=get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{% block body %}{% endblock %}</main><footer>JANASEVA · Village grievance tracking and accountability</footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b67">
+  <title>{% block title %}Civic Fix{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='civic.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='platform.css') }}">
+  <script src="{{ url_for('static', filename='voice-service.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body data-authenticated="{{ 'true' if current_user else 'false' }}" data-role="{{ current_user.role if current_user else '' }}" data-unread-notifications="{{ unread_notification_count }}">
+  <header class="site-header">
+    <a class="brand civic-brand" href="/" aria-label="Civic Fix home">
+      <span class="brand-mark" aria-hidden="true">CF</span>
+      <span>Civic Fix<small>Every voice matters</small></span>
+    </a>
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+      <a href="/" data-i18n="nav_home">Home</a>
+      <a href="/voice" data-i18n="nav_voice">Voice assistant</a>
+      {% if current_user %}
+        <a href="/" data-i18n="nav_dashboard">Dashboard</a>
+        {% if current_user.role == 'citizen' %}<a href="/complaint" data-i18n="nav_report">Report a problem</a>{% endif %}
+        <a href="/community">Community</a>
+        <a class="notification-nav" href="/notifications">Notifications{% if unread_notification_count %}<span class="notification-count" aria-label="{{ unread_notification_count }} unread notifications">{{ unread_notification_count if unread_notification_count < 100 else '99+' }}</span>{% endif %}</a>
+        <a href="/profile">Profile</a>
+        <a href="/about" data-i18n="nav_about">About</a>
+        <a class="nav-auth" href="/logout" data-i18n="nav_logout">Log out</a>
+      {% else %}
+        <a href="/about" data-i18n="nav_about">About</a>
+        <a href="/login" data-i18n="nav_login">Log in</a>
+        <a class="nav-cta" href="/register" data-i18n="nav_signup">Create account</a>
+      {% endif %}
+      <label class="language-switch" for="global-language">
+        <span class="sr-only" data-i18n="language_label">Language</span>
+        <select id="global-language" aria-label="Interface language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="kn">ಕನ್ನಡ</option>
+        </select>
+      </label>
+    </nav>
+    <button id="global-voice-button" class="global-voice-button" type="button" aria-pressed="false" aria-label="Voice navigation and help">
+      <span aria-hidden="true">🎙</span><span class="global-voice-label">Voice help</span>
+    </button>
+  </header>
+  <div id="global-voice-status" class="global-voice-status" role="status" aria-live="polite" hidden></div>
+  <div class="connectivity-wrap">
+    <div id="connectivity-status" class="connectivity-status" role="status" aria-live="polite">
+      <span class="connectivity-dot" aria-hidden="true"></span>
+      <span id="connectivity-label" data-i18n="online_status">Online</span>
+      <span id="pending-count" class="pending-count" hidden></span>
+    </div>
+  </div>
+  <main class="page-main">
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}
+        <div class="flash civic-flash" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <span>Civic Fix</span>
+    <span data-i18n="footer_note">A civic-tech demo. No government department integration is connected.</span>
+  </footer>
+  <script src="{{ url_for('static', filename='navigation.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='voice-controls.js') }}" defer></script>
+  {% block page_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Profile and settings | Civic Fix{% endblock %}
+{% block head %}{% if u.role == 'citizen' %}<script src="{{ url_for('static', filename='locations.js') }}" defer></script>{% endif %}{% endblock %}
+{% block body %}
+<section class="panel auth-card profile-settings">
+  <p class="eyebrow">ACCOUNT SETTINGS</p>
+  <h1>Profile and settings</h1>
+  <form method="post" {% if u.role == 'citizen' %}data-location-form{% endif %}>
+    <label><span>Full name</span><input name="name" value="{{ u.name }}" maxlength="100" autocomplete="name" required></label>
+    <label><span>Email address</span><input value="{{ u.email }}" type="email" disabled></label>
+    {% if u.role == 'citizen' %}
+    <h2 class="auth-location-title">Your area</h2>
+    <label><span>District</span><select name="district" data-location-district data-selected="{{ u.district or '' }}" required></select></label>
+    <label><span>Taluk</span><select name="taluk" data-location-taluk data-selected="{{ u.taluk or '' }}" required></select></label>
+    <label><span>Gram Panchayat (optional)</span><input name="panchayat" value="{{ u.panchayat or '' }}" maxlength="100"></label>
+    <label><span>Village</span><input name="village" value="{{ u.village or '' }}" maxlength="100" required></label>
+    {% elif u.role == 'worker' %}
+    <label><span>Department</span><input value="{{ u.category or '' }}" disabled></label>
+    {% endif %}
+    <button class="button button-primary button-full" type="submit">Save profile</button>
+  </form>
+</section>
+{% endblock %}

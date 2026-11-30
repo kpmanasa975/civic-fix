@@ -1,5 +1,92 @@
-{% extends 'base.html' %}{% block body %}<section class="panel"><div class="welcome"><div><p class="eyebrow">COMPLAINT #{{r.id}}</p><h1>{{r.title}}</h1><span class="status blue">{{r.status}}</span></div><a href="/">← Dashboard</a></div><div class="grid"><div><b>Category</b><p>{{r.category}}</p></div><div><b>Location</b><p>{{r.district}} / {{r.taluk}} / {{r.panchayat}} / {{r.village}}</p></div><div><b>Deadline</b><p>{{r.deadline}}</p></div><div><b>Assigned worker</b><p>{{r.worker_name or 'Not assigned'}}</p></div></div><p>{{r.description}}</p>{% if r.duplicate_of %}<p class="flash">Grouped as possible duplicate of complaint #{{r.duplicate_of}}</p>{% endif %}<div class="photos">{% if r.before_img %}<div><b>Before repair</b><img src="/uploads/{{r.before_img}}"></div>{% endif %}{% if r.after_img %}<div><b>After repair</b><img src="/uploads/{{r.after_img}}"></div>{% endif %}</div>
-{% if u.role=='worker' and r.status not in ['Resolved - Awaiting Citizen','Closed'] %}<div class="split"><form class="panel inset" method="post" action="/worker/{{r.id}}/complete" enctype="multipart/form-data"><h2>Complete work</h2><p class="muted">Both before and after photos are required. Citizen will verify the repair.</p><label>Before photo<input type="file" name="before_img" accept="image/jpeg,image/png,image/webp" required></label><label>After photo<input type="file" name="after_img" accept="image/jpeg,image/png,image/webp" required></label><label class="check"><input type="checkbox" name="photo_confirm" value="yes" required> I confirm these photos match this complaint.</label><button>Submit for citizen verification</button></form><form class="panel inset" method="post" action="/worker/{{r.id}}/extension"><h2>Request deadline extension</h2>{% if r.extension_status=='Pending' %}<p class="status orange">Extension request pending admin review</p>{% else %}<label>Reason<textarea name="reason" required></textarea></label><label>Extra days<select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">7 days</option></select></label><button class="secondary">Request extension</button>{% endif %}</form></div>{% elif u.role=='worker' %}<p class="flash">Work marked completed. Deadline extension is no longer available.</p>{% endif %}
-{% if u.role=='admin' and r.extension_status=='Pending' %}<section class="panel inset"><h2>Extension request</h2><p>{{r.extension_reason}} · {{r.extension_days}} extra day(s)</p><div class="actions"><form method="post" action="/admin/extension/{{r.id}}/approve"><button>Approve</button></form><form method="post" action="/admin/extension/{{r.id}}/reject"><button class="danger">Reject</button></form></div></section>{% endif %}
-{% if u.role=='citizen' and r.status=='Resolved - Awaiting Citizen' %}<form class="panel inset" method="post" action="/complaint/{{r.id}}/review"><h2>Review and close complaint</h2><p>Check the after-repair photo. You decide whether the issue is solved.</p><label>Feedback<textarea name="feedback" placeholder="Share your feedback" required></textarea></label><label>Rating<select name="rating"><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Average</option><option value="2">★★ Poor</option><option value="1">★ Very poor</option></select></label><div class="actions"><button name="decision" value="close">Confirm solved & close</button><button class="danger" name="decision" value="reopen">Not solved – reopen</button></div></form>{% endif %}
-{% if u.role=='admin' and r.extension_status in ['Approved','Rejected'] %}<p class="muted">Extension {{r.extension_status|lower}}.</p>{% endif %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ r.title }} · Civic Fix{% endblock %}
+{% block body %}
+<div class="detail-back"><a href="/" class="text-link">← <span data-i18n="back_dashboard">Back to dashboard</span></a><span class="demo-tag">Civic Fix demo record</span></div>
+<section class="detail-layout">
+  <div class="detail-main">
+    <article class="panel detail-card">
+      <div class="detail-heading">
+        <div><p class="eyebrow">{{ 'REPORT' if u.role != 'admin' else 'ADMIN · REPORT' }} · {{ 'CF-%06d'|format(r.id) }}</p><h1>{{ r.title }}</h1><p class="detail-description">{{ r.description }}</p></div>
+        <span class="status-chip status-{{ r.status|lower|replace(' ','-') }}">{{ r.status }}</span>
+      </div>
+      {% if r.duplicate_of %}<div class="group-notice">Grouped with similar report <a href="/complaint/{{ r.duplicate_of }}">CF-{{ '%06d'|format(r.duplicate_of) }}</a>.</div>{% endif %}
+      <div class="detail-facts">
+        <div><span data-i18n="category_label">Category</span><strong>{{ r.category }}</strong></div>
+        <div><span data-i18n="priority_label">Priority</span><strong class="priority-text priority-{{ r.priority|lower }}">{{ r.priority }}</strong></div>
+        <div><span data-i18n="department">Demo routing group</span><strong>{{ r.department }}</strong></div>
+        <div><span data-i18n="location_details">Location</span><strong>{{ r.village }}, {{ r.taluk }}<small>{{ r.district }}{% if r.panchayat %} · {{ r.panchayat }}{% endif %}</small></strong></div>
+        <div><span data-i18n="assigned_staff">Assigned staff</span><strong>{{ r.worker_name or 'Not assigned' }}</strong></div>
+        <div><span data-i18n="created_at">Reported</span><strong>{{ r.created }}</strong></div>
+        {% if completed_at %}<div><span>Work completed</span><strong>{{ completed_at }}</strong></div>{% endif %}
+      </div>
+      {% if r.latitude and r.longitude %}<a class="text-link map-link" href="https://www.openstreetmap.org/?mlat={{ r.latitude }}&mlon={{ r.longitude }}#map=16/{{ r.latitude }}/{{ r.longitude }}" target="_blank" rel="noopener">View approximate location on OpenStreetMap ↗</a>{% endif %}
+      <div class="evidence-grid">
+        {% if r.citizen_img %}<figure><figcaption>Original complaint photo</figcaption><a href="/uploads/{{ r.citizen_img }}?v={{ r.citizen_img }}" target="_blank" rel="noopener"><img src="/uploads/{{ r.citizen_img }}?v={{ r.citizen_img }}" alt="Original photo attached to the complaint"></a></figure>{% endif %}
+        {% if r.before_img %}<figure><figcaption>Before work</figcaption><a href="/uploads/{{ r.before_img }}?v={{ r.before_img }}" target="_blank" rel="noopener"><img src="/uploads/{{ r.before_img }}?v={{ r.before_img }}" alt="Before work evidence"></a></figure>{% endif %}
+        {% if r.after_img %}<figure><figcaption>After work</figcaption><a href="/uploads/{{ r.after_img }}?v={{ r.after_img }}" target="_blank" rel="noopener"><img src="/uploads/{{ r.after_img }}?v={{ r.after_img }}" alt="After work evidence"></a></figure>{% endif %}
+      </div>
+      {% if r.resolution_remarks %}<div class="resolution-note"><strong data-i18n="resolution_remarks">Resolution remarks</strong><p>{{ r.resolution_remarks }}</p></div>{% endif %}
+      {% if r.feedback %}<div class="resolution-note"><strong data-i18n="citizen_feedback">Citizen feedback</strong><p>{{ r.feedback }}</p>{% if r.rating %}<small>Rating: {{ r.rating }}/5</small>{% endif %}</div>{% endif %}
+    </article>
+
+    <section class="panel timeline-panel">
+      <div class="panel-heading"><div><p class="eyebrow" data-i18n="complaint_history">REPORT HISTORY</p><h2 data-i18n="timeline_title">Status timeline</h2></div></div>
+      <ol class="timeline">
+        {% for event in history %}
+          <li><span class="timeline-marker"></span><div><div class="timeline-heading"><strong>{{ event.action|replace('_',' ')|title }}{% if event.status %} · {{ event.status }}{% endif %}</strong><time>{{ event.created }}</time></div><p>{{ event.details or 'Report activity recorded.' }}</p>{% if event.actor_name %}<small>{{ event.actor_name }}</small>{% endif %}</div></li>
+        {% else %}<li class="empty-state" data-i18n="no_updates">No history has been recorded yet.</li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    {% if u.role == 'admin' %}
+      <section class="panel action-card"><p class="eyebrow" data-i18n="admin_actions">ADMIN ACTIONS</p><h2 data-i18n="assignment_title">Assign report</h2>
+        <form method="post" action="/admin/complaints/{{ r.id }}/assign">
+          <label><span data-i18n="assigned_staff">Department staff</span><select name="worker_id"><option value="">Unassigned</option>{% for worker in workers %}<option value="{{ worker.id }}" {% if worker.id == r.worker_id %}selected{% endif %}>{{ worker.name }} · {{ worker.category }}</option>{% endfor %}</select></label>
+          <button class="button button-primary button-full" type="submit" data-i18n="save_assignment">Save assignment</button>
+        </form>
+        {% if r.status not in ['Closed','Resolved - Awaiting Citizen'] %}
+        <form method="post" action="/staff/complaints/{{ r.id }}/status" class="status-update-form">
+          <label><span data-i18n="status_label">Update status</span><select name="status"><option>Pending</option><option>Assigned</option><option>In Progress</option><option>Reopened</option></select></label>
+          <label><span data-i18n="resolution_remarks">Internal update / remarks</span><textarea name="remarks" rows="3"></textarea></label>
+          <button class="button button-light button-full" type="submit" data-i18n="update_status">Update status</button>
+        </form>{% endif %}
+        {% if r.extension_status == 'Pending' %}<div class="status-update-form"><h3>Extension request · {{ r.extension_days }} extra day(s)</h3><p>{{ r.extension_reason }}</p><div class="button-row"><form method="post" action="/admin/extension/{{ r.id }}/approve"><button class="button button-primary" type="submit">Approve</button></form><form method="post" action="/admin/extension/{{ r.id }}/reject"><button class="button button-light" type="submit">Reject</button></form></div></div>{% endif %}
+      </section>
+    {% elif u.role == 'worker' and r.status not in ['Closed','Resolved - Awaiting Citizen'] %}
+      <section class="panel action-card"><p class="eyebrow" data-i18n="staff_actions">STAFF WORKSPACE</p><h2 data-i18n="update_report">Update this report</h2>
+        <form method="post" action="/staff/complaints/{{ r.id }}/status">
+          <label><span data-i18n="status_label">Status</span><select name="status"><option>In Progress</option><option>Assigned</option><option>Reopened</option></select></label>
+          <label><span data-i18n="resolution_remarks">Work note</span><textarea name="remarks" rows="3" placeholder="Add a short update"></textarea></label>
+          <button class="button button-light button-full" type="submit" data-i18n="update_status">Update status</button>
+        </form>
+        <form id="worker-evidence-form" class="evidence-form" method="post" action="/worker/{{ r.id }}/complete" enctype="multipart/form-data">
+          <h3 data-i18n="submit_evidence">Submit work evidence</h3><p data-i18n="evidence_hint">After photo required; before photo optional. JPG, PNG, or WEBP up to 5 MB each (7 MB total). The citizen verifies completion.</p>
+          <label><span data-i18n="before_photo_optional">Before work photo (optional)</span><input type="file" name="before_img" accept="image/jpeg,image/png,image/webp"></label>
+          <div class="evidence-preview" data-preview-for="before_img"></div>
+          <label><span data-i18n="after_photo">After photo</span><input type="file" name="after_img" accept="image/jpeg,image/png,image/webp" required></label>
+          <div class="evidence-preview" data-preview-for="after_img"></div>
+          <label><span data-i18n="resolution_remarks">Resolution remarks</span><textarea name="remarks" rows="3" maxlength="1000" required></textarea></label>
+          <label class="checkbox-label"><input type="checkbox" name="photo_confirm" value="yes" required><span data-i18n="photo_confirm">I confirm these photos belong to this report.</span></label>
+          <progress id="evidence-upload-progress" class="evidence-upload-progress" max="100" value="0" aria-label="Work photo upload progress" hidden></progress>
+          <p id="evidence-upload-status" class="evidence-upload-status" role="status" aria-live="polite"></p>
+          <button id="evidence-submit" class="button button-primary button-full" type="submit" data-i18n="send_for_review">Send for citizen review</button>
+        </form>
+        {% if r.extension_status == 'Pending' %}<p class="status-chip status-pending">Extension awaiting admin review</p>{% else %}
+        <form method="post" action="/worker/{{ r.id }}/extension" class="status-update-form"><h3 data-i18n="request_extension">Request deadline extension</h3><label>Reason<textarea name="reason" required></textarea></label><label>Extra days<select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">7 days</option></select></label><button class="button button-light button-full" type="submit">Request extension</button></form>{% endif %}
+      </section>
+    {% elif u.role == 'citizen' and r.status == 'Resolved - Awaiting Citizen' %}
+      <form class="panel action-card" method="post" action="/complaint/{{ r.id }}/review">
+        <p class="eyebrow" data-i18n="your_review">YOUR REVIEW</p><h2 data-i18n="citizen_review_title">Was the issue fixed?</h2><p data-i18n="citizen_review_copy">Review the staff evidence. You decide whether this report is complete.</p>
+        <label><span data-i18n="feedback_label">Your feedback</span><textarea name="feedback" required></textarea></label>
+        <label><span data-i18n="rating_label">Rate the resolution</span><select name="rating"><option value="5">5 · Excellent</option><option value="4">4 · Good</option><option value="3">3 · Okay</option><option value="2">2 · Poor</option><option value="1">1 · Not solved</option></select></label>
+        <div class="review-actions"><button class="button button-primary" name="decision" value="close" type="submit" data-i18n="confirm_close">Confirm solved</button><button class="button button-danger" name="decision" value="reopen" type="submit" data-i18n="reopen_report">Reopen</button></div>
+      </form>
+    {% else %}
+      <section class="panel action-card"><p class="eyebrow" data-i18n="next_step">NEXT STEP</p><h2>{{ r.status }}</h2><p data-i18n="status_explanation">This is the current status recorded by Civic Fix demo logic. Check the timeline for updates.</p><a class="button button-light button-full" href="/voice" data-i18n="track_voice">Track another report</a></section>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='worker-evidence.js') }}" defer></script>{% endblock %}

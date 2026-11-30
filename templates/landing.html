@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Civic Fix | Your voice, your neighbourhood{% endblock %}
+{% block body %}
+<section class="hero-grid">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="eyebrow-dot"></span> A VOICE-FIRST CIVIC-TECH DEMO</p>
+    <h1>Your neighbourhood.<br><span>Your voice.</span></h1>
+    <p class="hero-lede" data-i18n="hero_lede">Report local problems naturally, in Kannada, Hindi or English. Civic Fix helps organise your report and follow its progress.</p>
+    <div class="hero-actions">
+      <a class="button button-primary button-large" href="/voice"><span aria-hidden="true">◉</span> <span data-i18n="hero_voice">Try the voice assistant</span></a>
+      <a class="button button-light button-large" href="/register" data-i18n="hero_create">Create a citizen account</a>
+    </div>
+    <p class="hero-footnote"><span aria-hidden="true">✦</span> Voice recognition uses your browser when supported. You can always type instead.</p>
+  </div>
+  <div class="hero-visual" aria-label="Illustration of community civic reporting">
+    <div class="visual-orbit orbit-one"></div>
+    <div class="visual-orbit orbit-two"></div>
+    <div class="visual-card voice-card-float">
+      <div class="visual-mic"><span aria-hidden="true">●</span></div>
+      <div><strong data-i18n="voice_card_title">Tell us what happened</strong><small data-i18n="voice_card_subtitle">In your own words</small></div>
+      <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="visual-card status-card-float">
+      <span class="mini-check" aria-hidden="true">✓</span>
+      <div><strong>CF-000123</strong><small data-i18n="sample_status">Status: In progress</small></div>
+      <span class="status-pip"></span>
+    </div>
+    <div class="visual-neighbourhood" aria-hidden="true">
+      <div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-front"></div>
+      <div class="house house-left"><i></i></div><div class="house house-right"><i></i></div>
+      <div class="tree tree-one"></div><div class="tree tree-two"></div><div class="road-line"></div>
+    </div>
+  </div>
+</section>
+
+<section class="trust-strip" aria-label="Languages supported">
+  <span data-i18n="language_prompt">Speak in the language you’re comfortable with</span>
+  <span class="language-chip">ಕನ್ನಡ</span><span class="language-chip">हिन्दी</span><span class="language-chip">English</span>
+</section>
+
+<section class="section-block">
+  <div class="section-heading">
+    <p class="eyebrow" data-i18n="how_eyebrow">HOW CIVIC FIX WORKS</p>
+    <h2 data-i18n="how_title">From a spoken concern to a trackable report</h2>
+    <p data-i18n="how_intro">A simple, guided flow designed for first-time smartphone users and busy communities.</p>
+  </div>
+  <div class="feature-grid">
+    <article class="feature-card"><span class="feature-number">01</span><div class="feature-icon icon-blue">◉</div><h3 data-i18n="step_one_title">Speak naturally</h3><p data-i18n="step_one_copy">Describe a water leak, broken road, waste issue or another local problem in your preferred language.</p></article>
+    <article class="feature-card"><span class="feature-number">02</span><div class="feature-icon icon-mint">⌖</div><h3 data-i18n="step_two_title">Review together</h3><p data-i18n="step_two_copy">Check the suggested category and location. Edit the words or details before you confirm.</p></article>
+    <article class="feature-card"><span class="feature-number">03</span><div class="feature-icon icon-lilac">↗</div><h3 data-i18n="step_three_title">Keep track</h3><p data-i18n="step_three_copy">Get a Civic Fix reference ID, see updates and follow the report from your dashboard.</p></article>
+  </div>
+</section>
+
+<section class="demo-notice">
+  <span class="notice-icon" aria-hidden="true">i</span>
+  <div><strong data-i18n="demo_notice_title">A transparent prototype</strong><p data-i18n="demo_notice_copy">Reports are stored by this demo application. Civic Fix is not connected to a government system, and an in-app assignment does not mean an authority has received the complaint.</p></div>
+</section>
+{% endblock %}

@@ -1,1 +1,40 @@
-{% extends 'base.html' %}{% block body %}<section class="panel narrow"><h1>Raise a complaint</h1><form method="post"><label>Complaint title<input name="title" required></label><label>Describe the issue<textarea name="description" required></textarea></label><label>Category<select name="category">{% for x in categories %}<option>{{x}}</option>{% endfor %}</select></label><h3>Location</h3><label>District<select id="district" name="district" required></select></label><label>Taluk<select id="taluk" name="taluk" required></select></label><label>Gram Panchayat<input name="panchayat" placeholder="Enter Gram Panchayat" required></label><label>Village<input name="village" placeholder="Enter village name" required></label><label>Landmark / address<input name="address"></label><button>Submit complaint</button></form></section><script src="{{url_for('static',filename='locations.js')}}"></script>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Report a problem | Civic Fix{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='locations.js') }}" defer></script><script src="{{ url_for('static', filename='complaint.js') }}" defer></script>{% endblock %}
+{% block body %}
+<section class="page-heading compact-heading">
+  <p class="eyebrow" data-i18n="report_eyebrow">CITIZEN REPORT</p>
+  <h1 data-i18n="report_title">Tell us what needs attention.</h1>
+  <p data-i18n="report_intro">Use the form, or try the voice assistant for a guided conversation. Your details stay editable until you submit.</p>
+  <a class="text-link" href="/voice"><span aria-hidden="true">◉</span> <span data-i18n="report_voice_link">Prefer to speak? Open the voice assistant</span></a>
+</section>
+<section class="form-layout">
+  <form id="complaint-form" class="panel civic-form" method="post" enctype="multipart/form-data" data-location-form>
+    <div class="form-section-title"><span>1</span><div><h2 data-i18n="issue_details">Issue details</h2><p data-i18n="edit_before_submit">You can edit any suggested detail.</p></div></div>
+    <label><span data-i18n="issue_title">Short title</span><input id="complaint-title" name="title" maxlength="120" required></label>
+    <label><span data-i18n="description_label">What happened?</span><textarea id="complaint-description" name="description" rows="5" required></textarea></label>
+    <div id="category-suggestion" class="suggestion-note" aria-live="polite"></div>
+    <label><span data-i18n="category_label">Category</span><select id="complaint-category" name="category" data-category-select>{% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label>
+    <div class="form-section-title"><span>2</span><div><h2 data-i18n="location_details">Where is it?</h2><p data-i18n="location_hint">Choose the district and taluk, then enter your village.</p></div></div>
+    <div class="review-grid">
+      <label><span data-i18n="district_label">District</span><select id="district" name="district" data-location-district required></select></label>
+      <label><span data-i18n="taluk_label">Taluk</span><select id="taluk" name="taluk" data-location-taluk required></select></label>
+      <label><span data-i18n="panchayat_label">Gram Panchayat (optional)</span><input name="panchayat" maxlength="100"></label>
+      <label><span data-i18n="village_label">Village</span><input name="village" maxlength="100" required></label>
+      <label class="review-wide"><span data-i18n="address_label">Landmark or nearby place (optional)</span><input name="address" maxlength="200"></label>
+    </div>
+    <p class="form-message" data-location-message aria-live="polite"></p>
+    <div class="review-tools"><button id="complaint-gps" class="button button-light" type="button" data-i18n="use_location">Use my location</button><span id="complaint-gps-message" class="muted-copy" data-i18n="location_optional">Location permission is optional.</span></div>
+    <input name="latitude" type="hidden"><input name="longitude" type="hidden">
+    <label class="upload-label"><span data-i18n="photo_optional">Add a photo (optional)</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <div id="complaint-form-message" class="form-message" role="status" aria-live="polite"></div>
+    <button class="button button-primary button-large" type="submit" data-i18n="submit_report">Submit report</button>
+    <p class="form-small-print" data-i18n="server_confirmation_note">A report is confirmed only after the server returns a Civic Fix reference ID.</p>
+  </form>
+  <aside class="panel form-aside">
+    <span class="aside-icon" aria-hidden="true">✦</span><h2 data-i18n="what_happens_next">What happens next?</h2>
+    <ol class="guide-list"><li data-i18n="next_step_review">We suggest a category and demo priority.</li><li data-i18n="next_step_group">Similar reports from the same area may be grouped.</li><li data-i18n="next_step_track">You receive an ID to track the status.</li></ol>
+    <div class="demo-notice compact-notice"><span class="notice-icon" aria-hidden="true">i</span><p data-i18n="no_gov_integration">Civic Fix is a prototype. It does not send reports to a government office.</p></div>
+  </aside>
+</section>
+{% endblock %}

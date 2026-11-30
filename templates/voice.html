@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Voice assistant | Civic Fix{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='locations.js') }}" defer></script><script src="{{ url_for('static', filename='voice.js') }}" defer></script>{% endblock %}
+{% block body %}
+<section class="voice-heading">
+  <div><p class="eyebrow" data-i18n="voice_eyebrow">CIVIC FIX VOICE ASSISTANT</p><h1 data-i18n="voice_title">Let’s make your report, together.</h1><p data-i18n="voice_intro">Speak freely. We’ll suggest a category, ask about the location and read the details back before submitting.</p></div>
+  <label class="voice-language"><span data-i18n="voice_language">Conversation language</span><select id="assistant-language" aria-label="Conversation language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option></select></label>
+</section>
+<section class="voice-layout">
+  <div class="voice-panel panel">
+    <div class="voice-panel-top"><div><span class="live-indicator"></span><span id="assistant-state" data-i18n="state_ready">Ready when you are</span></div><div class="voice-utility"><button id="repeat-response" class="icon-button" type="button" title="Repeat last response" aria-label="Repeat last response">↻</button><button id="stop-speaking" class="icon-button" type="button" title="Stop speaking" aria-label="Stop speaking">■</button></div></div>
+    <div id="conversation" class="conversation" role="log" aria-live="polite" aria-relevant="additions">
+      <article class="message message-assistant"><span class="message-avatar">CF</span><div class="message-content"><small data-i18n="assistant_name">Civic Fix assistant</small><p data-i18n="welcome_message">Namaskara! Welcome to Civic Fix. What problem are you facing in your area?</p></div></article>
+    </div>
+    <div class="mic-stage">
+      <button id="mic-button" class="mic-button" type="button" aria-label="Start speaking"><span class="mic-ripple"></span><span aria-hidden="true">●</span></button>
+      <p id="mic-help" data-i18n="mic_help">Tap the microphone to speak. Live transcription appears below and can be edited.</p>
+    </div>
+    <div class="transcript-input">
+      <label for="voice-input" class="sr-only" data-i18n="text_fallback_label">Speak or type your response</label>
+      <textarea id="voice-input" rows="2" aria-describedby="speech-accuracy-note" placeholder="Or type what you would like to say…" data-i18n-placeholder="text_fallback_placeholder"></textarea>
+      <div id="speech-accuracy-note" class="voice-accuracy-note">Speech recognition depends on browser/device support and may mishear Indian accents or mixed-language speech. Check and edit the transcript before sending.</div>
+      <div class="input-actions"><span class="muted-copy" data-i18n="speech_hint">Speech support varies by browser. Editing is always okay.</span><div class="button-row"><button id="repeat-listening" class="button button-light" type="button">Listen again</button><button id="send-response" class="button button-primary" type="button" data-i18n="send">Send</button></div></div>
+    </div>
+  </div>
+  <aside class="voice-side">
+    <div class="panel side-guide"><p class="eyebrow" data-i18n="your_choices">YOU’RE IN CONTROL</p><h2 data-i18n="voice_steps_title">Your report, your words</h2><ol class="guide-list"><li data-i18n="guide_speak">Describe the issue naturally.</li><li data-i18n="guide_check">Edit the recognized text if needed.</li><li data-i18n="guide_confirm">Review everything before confirmation.</li></ol><button id="track-mode" class="button button-light button-full" type="button"><span aria-hidden="true">⌕</span> <span data-i18n="track_voice">Track a complaint by voice or ID</span></button></div>
+    <div class="panel voice-privacy"><span class="notice-icon" aria-hidden="true">i</span><p data-i18n="voice_privacy">Your microphone is only activated when you press the button. Speech recognition is provided by your browser.</p></div>
+    <p id="voice-auth-note" class="auth-note" hidden><a href="/login" data-i18n="login_to_submit">Log in</a> <span data-i18n="login_to_submit_suffix">to submit or synchronize your saved reports.</span></p>
+  </aside>
+</section>
+
+<section id="voice-review-panel" class="panel review-panel" hidden>
+  <div class="review-heading"><div><p class="eyebrow" data-i18n="review_eyebrow">YOUR REPORT</p><h2 data-i18n="review_title">Please check these details</h2></div><span id="review-priority" class="priority-pill">Low priority</span></div>
+  <form id="voice-review-form">
+    <div class="review-grid">
+      <label><span data-i18n="issue_title">Short title</span><input id="review-title" name="title" maxlength="120" required></label>
+      <label><span data-i18n="category_label">Suggested category</span><select id="review-category" name="category" data-category-select>{% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label>
+      <label class="review-wide"><span data-i18n="description_label">What happened? Edit anything that was misheard.</span><textarea id="review-description" name="description" rows="4" required></textarea></label>
+      <label><span data-i18n="district_label">District</span><select id="voice-district" name="district" data-location-district required></select></label>
+      <label><span data-i18n="taluk_label">Taluk</span><select id="voice-taluk" name="taluk" data-location-taluk required></select></label>
+      <label><span data-i18n="panchayat_label">Gram Panchayat (optional)</span><input id="voice-panchayat" name="panchayat" maxlength="100"></label>
+      <label><span data-i18n="village_label">Village</span><input id="voice-village" name="village" maxlength="100" required></label>
+      <label class="review-wide"><span data-i18n="address_label">Landmark or nearby place (optional)</span><input id="voice-address" name="address" maxlength="200"></label>
+    </div>
+    <div class="review-tools"><button id="gps-button" class="button button-light" type="button"><span aria-hidden="true">⌖</span> <span data-i18n="use_location">Use my location</span></button><span id="gps-message" class="muted-copy" data-i18n="location_optional">Location permission is optional.</span></div>
+    <input id="voice-latitude" name="latitude" type="hidden"><input id="voice-longitude" name="longitude" type="hidden">
+    <label class="upload-label"><span data-i18n="photo_optional">Add a photo (optional)</span><input id="voice-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <div class="review-actions"><button id="revise-report" class="button button-light" type="button" data-i18n="edit_report">Keep editing</button><button id="confirm-report" class="button button-primary" type="submit" data-i18n="confirm_report">Confirm and submit</button></div>
+  </form>
+</section>
+<section class="panel track-panel" id="track-panel" hidden>
+  <div><p class="eyebrow" data-i18n="track_eyebrow">COMPLAINT TRACKING</p><h2 data-i18n="track_title">Follow a report</h2><p data-i18n="track_intro">Say “track CF-000123” or enter your Civic Fix reference ID.</p></div>
+  <form id="track-form" class="track-form"><label class="sr-only" for="track-reference" data-i18n="track_id_label">Complaint reference ID</label><input id="track-reference" placeholder="CF-000123" autocomplete="off"><button class="button button-primary" type="submit" data-i18n="track_button">Track</button></form>
+  <div id="track-result" class="track-result" aria-live="polite"></div>
+</section>
+<div id="voice-feedback" class="voice-feedback" role="status" aria-live="polite"></div>
+{% endblock %}

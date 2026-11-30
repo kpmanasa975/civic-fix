@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}About Civic Fix{% endblock %}
+{% block body %}
+<section class="page-heading">
+  <p class="eyebrow">ABOUT CIVIC FIX</p>
+  <h1>Make civic reporting easier to access.</h1>
+  <p>Civic Fix is a voice-first prototype for reporting and following local civic issues. It supports browser speech input where available, a text alternative, complaint history, and role-based demo workflows.</p>
+</section>
+<section class="feature-grid about-grid">
+  <article class="feature-card"><div class="feature-icon icon-blue">◉</div><h2>Accessible by design</h2><p>Use English, Hindi, or Kannada. Recognition and spoken playback depend on the browser and device; recognized text remains editable.</p></article>
+  <article class="feature-card"><div class="feature-icon icon-mint">⌖</div><h2>Clear follow-through</h2><p>Each server-confirmed report receives a Civic Fix reference. A local offline draft is clearly labelled until it synchronizes.</p></article>
+  <article class="feature-card"><div class="feature-icon icon-lilac">i</div><h2>Honest about the demo</h2><p>Category suggestions, priority and staff assignment use local demo logic. No government department or emergency service integration is connected.</p></article>
+</section>
+<div class="demo-notice"><span class="notice-icon" aria-hidden="true">!</span><div><strong>Use sample information only</strong><p>This prototype is not an official complaint channel. Do not enter sensitive personal information or depend on it for urgent help.</p></div></div>
+{% endblock %}

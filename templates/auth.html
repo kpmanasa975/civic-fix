@@ -1,1 +1,27 @@
-{% extends 'base.html' %}{% block body %}<section class="panel narrow"><h1>{{'Create citizen account' if mode=='register' else 'Welcome back'}}</h1><form method="post">{% if mode=='register' %}<label>Full name<input name="name" required></label>{% endif %}<label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label>{% if mode=='register' %}<h3>Village location</h3><label>District<select id="district" name="district" required></select></label><label>Taluk<select id="taluk" name="taluk" required></select></label><label>Gram Panchayat<input name="panchayat" placeholder="Enter Gram Panchayat" required></label><label>Village<input name="village" placeholder="Enter village name" required></label>{% endif %}<button>{{'Create account' if mode=='register' else 'Login'}}</button></form><p>{% if mode=='register' %}Already registered? <a href="/login">Login</a>{% else %}New citizen? <a href="/register">Create account</a>{% endif %}</p></section>{% if mode=='register' %}<script src="{{url_for('static',filename='locations.js')}}"></script>{% endif %}{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ 'Create account' if mode == 'register' else 'Log in' }} | Civic Fix{% endblock %}
+{% block head %}{% if mode == 'register' %}<script src="{{ url_for('static', filename='locations.js') }}" defer></script>{% endif %}{% endblock %}
+{% block body %}
+<section class="panel auth-card">
+  <div class="auth-mark" aria-hidden="true">CF</div>
+  <p class="eyebrow">{% if mode == 'register' %}<span data-i18n="signup_eyebrow">JOIN CIVIC FIX</span>{% else %}<span data-i18n="login_eyebrow">WELCOME BACK</span>{% endif %}</p>
+  <h1>{% if mode == 'register' %}<span data-i18n="signup_title">Create your citizen account</span>{% else %}<span data-i18n="login_title">Log in to Civic Fix</span>{% endif %}</h1>
+  <form method="post" {% if mode == 'register' %}data-location-form{% endif %}>
+    {% if mode == 'register' %}<label><span data-i18n="full_name">Full name</span><input name="name" autocomplete="name" maxlength="100" required></label>{% endif %}
+    <label><span data-i18n="email_label">Email</span><input name="email" type="email" autocomplete="email" required></label>
+    <label><span data-i18n="password_label">Password</span><input name="password" type="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required></label>
+    {% if mode == 'register' %}
+      <h2 class="auth-location-title" data-i18n="your_village">Your village</h2>
+      <label><span data-i18n="district_label">District</span><select id="district" name="district" data-location-district required></select></label>
+      <label><span data-i18n="taluk_label">Taluk</span><select id="taluk" name="taluk" data-location-taluk required></select></label>
+      <label><span data-i18n="panchayat_label">Gram Panchayat (optional)</span><input name="panchayat" maxlength="100"></label>
+      <label><span data-i18n="village_label">Village</span><input name="village" maxlength="100" required></label>
+      <p class="form-message" data-location-message aria-live="polite"></p>
+    {% endif %}
+    <button class="button button-primary button-full" type="submit">{% if mode == 'register' %}<span data-i18n="signup_button">Create account</span>{% else %}<span data-i18n="login_button">Log in</span>{% endif %}</button>
+  </form>
+  <p class="auth-switch">{% if mode == 'register' %}<span data-i18n="already_account">Already registered?</span> <a href="/login" data-i18n="nav_login">Log in</a>{% else %}<span data-i18n="need_account">New citizen?</span> <a href="/register" data-i18n="nav_signup">Create account</a>{% endif %}</p>
+  <p class="auth-voice-note">Use the Voice help button in the header to navigate or dictate a focused non-password field. For account safety, enter your password with the keyboard.</p>
+  <p class="form-small-print" data-i18n="demo_data_note">Use sample information only. This is not an official government service.</p>
+</section>
+{% endblock %}

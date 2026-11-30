@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Community updates | Civic Fix{% endblock %}
+{% block body %}
+<section class="page-heading compact-heading community-heading">
+  <p class="eyebrow">CIVIC COMMUNITY</p>
+  <h1>Local work, shared openly.</h1>
+  <p>See municipal improvement updates posted by authorized workers and administrators in the community.</p>
+</section>
+
+{% if u.role in ['worker','admin'] %}
+<section class="panel community-compose">
+  <div class="panel-heading"><div><p class="eyebrow">OFFICIAL WORK UPDATE</p><h2>Share completed or ongoing work</h2></div></div>
+  <form id="community-post-form" class="community-compose-form" method="post" action="/community/posts" enctype="multipart/form-data">
+    {% if u.role == 'admin' %}<label><span>Department</span><input name="department" maxlength="100" placeholder="Municipal services" required></label>{% else %}<p class="community-department">{{ u.category }} department</p>{% endif %}
+    <div class="review-grid">
+      <label><span>District</span><select name="district" data-location-district data-selected="{{ u.district or '' }}" required></select></label>
+      <label><span>Taluk</span><select name="taluk" data-location-taluk data-selected="{{ u.taluk or '' }}" required></select></label>
+      <label class="review-wide"><span>Village</span><input name="village" maxlength="100" value="{{ u.village or '' }}" required></label>
+    </div>
+    <label><span>Work description</span><textarea name="description" rows="3" maxlength="2000" required placeholder="What improvement was made?"></textarea></label>
+    <div class="community-photo-grid">
+      <label><span>Before photo (optional)</span><input type="file" name="before_img" accept="image/jpeg,image/png,image/webp"></label>
+      <label><span>After photo (optional)</span><input type="file" name="after_img" accept="image/jpeg,image/png,image/webp"></label>
+    </div>
+    <p id="community-compose-message" class="form-message" role="status" aria-live="polite"></p>
+    <button class="button button-primary" type="submit">Publish work update</button>
+  </form>
+</section>
+{% endif %}
+
+<form class="panel community-filter" method="get" action="/community">
+  <div><p class="eyebrow">FILTER UPDATES</p><strong>Find work near you</strong></div>
+  <label><span class="sr-only">District</span><select name="district" data-location-district data-selected="{{ filter.district }}" aria-label="Filter by district"></select></label>
+  <label><span class="sr-only">Taluk</span><select name="taluk" data-location-taluk data-selected="{{ filter.taluk }}" aria-label="Filter by taluk"></select></label>
+  <label><span class="sr-only">Village</span><input name="village" value="{{ filter.village }}" maxlength="100" placeholder="Village" aria-label="Filter by village"></label>
+  <button class="button button-primary" type="submit">Apply filters</button>
+  <a class="text-link" href="/community">Clear</a>
+</form>
+
+<section class="community-feed" aria-label="Civic community feed">
+  {% for post in posts %}
+  <article class="panel community-post">
+    <header class="community-post-header">
+      <span class="community-avatar" aria-hidden="true">{{ post.author_name[:1]|upper }}</span>
+      <div><strong>{{ post.author_name }}</strong><span>{{ post.department }} · {{ post.village }}, {{ post.taluk }}, {{ post.district }}</span></div>
+      <time datetime="{{ post.created }}">{{ post.created }}</time>
+    </header>
+    <p class="community-post-copy">{{ post.description }}</p>
+    {% if post.before_img or post.after_img %}
+    <div class="community-post-photos">
+      {% if post.before_img %}<figure><img src="/uploads/{{ post.before_img }}" alt="Before work in {{ post.village }}"><figcaption>Before</figcaption></figure>{% endif %}
+      {% if post.after_img %}<figure><img src="/uploads/{{ post.after_img }}" alt="After work in {{ post.village }}"><figcaption>After</figcaption></figure>{% endif %}
+    </div>
+    {% endif %}
+    <div class="community-post-actions">
+      <button class="like-button{% if post.liked %} is-liked{% endif %}" type="button" data-like-url="/community/posts/{{ post.id }}/like" aria-pressed="{{ 'true' if post.liked else 'false' }}">
+        <span aria-hidden="true">♥</span> <span class="like-label">{{ 'Liked' if post.liked else 'Like' }}</span>
+      </button>
+      <span class="like-count" data-like-count>{{ post.like_count }} likes</span>
+    </div>
+    <section class="community-comments" aria-label="Comments">
+      {% for comment in comments.get(post.id, []) %}
+      <p class="community-comment"><strong>{{ comment.author_name }}</strong> {{ comment.body }} <time>{{ comment.created }}</time></p>
+      {% endfor %}
+      <form class="community-comment-form" method="post" action="/community/posts/{{ post.id }}/comments">
+        <label class="sr-only" for="comment-{{ post.id }}">Add a comment</label>
+        <input id="comment-{{ post.id }}" name="body" maxlength="1000" placeholder="Add a comment…" required>
+        <button class="button button-light button-small" type="submit">Comment</button>
+      </form>
+    </section>
+    {% if u.role == 'admin' %}<form class="community-remove-form" method="post" action="/community/posts/{{ post.id }}/remove" onsubmit="return confirm('Remove this community post and its comments?')"><button class="button button-danger button-small" type="submit">Remove post</button></form>{% endif %}
+  </article>
+  {% else %}
+  <div class="panel community-empty"><span class="empty-icon" aria-hidden="true">✦</span><strong>No community updates yet</strong><span>Official work updates will appear here when published.</span></div>
+  {% endfor %}
+</section>
+<div id="community-feedback" class="voice-feedback" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block head %}
+<script src="{{ url_for('static', filename='locations.js') }}" defer></script>
+<script src="{{ url_for('static', filename='community.js') }}" defer></script>
+{% endblock %}
